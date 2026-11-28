@@ -1,0 +1,16 @@
+.git
+.aws
+.codex
+.agents
+.env
+.env.*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+**/.ipynb_checkpoints
+**/.idx-chrome-profile
+data
+experiments
+catboost_info
+debugIDX
+.DS_Store

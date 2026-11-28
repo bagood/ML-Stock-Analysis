@@ -1,0 +1,79 @@
+services:
+  pipeline-service:
+    build:
+      context: .
+      target: idx
+    image: stock-analysis-idx
+    init: true
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - idx-chrome-profile:/home/app/idx-chrome-profile
+    environment:
+      DISPLAY: :99
+      CHROME_BINARY: /usr/bin/chromium
+      CHROMEDRIVER_PATH: /usr/bin/chromedriver
+      CHROME_DISABLE_SANDBOX: "1"
+      IDX_PROFILE_DIR: /home/app/idx-chrome-profile
+      TZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:${IDX_DESKTOP_PORT:-7900}:7900"
+    healthcheck:
+      # Desktop availability only; the initializer checks IDX/data readiness.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7900/vnc.html', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    shm_size: '6gb'
+    networks:
+      - stock-backend
+  initialize-jupyter-lab:
+    build:
+      context: .
+      target: runtime
+    image: stock-analysis-runtime
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - .:/app
+    tty: true
+    command: jupyter lab --ip=0.0.0.0 --no-browser --LabApp.token=''
+  initialize-fastapi:
+    build:
+      context: .
+      target: runtime
+    image: stock-analysis-runtime
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${API_PORT:-8002}:8000"
+    volumes:
+      - .:/app
+    tty: true
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      stock-backend:
+        aliases:
+          - ml-api
+  initialize-analytics-hub:
+    build:
+      context: .
+      target: runtime
+    image: stock-analysis-runtime
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - .:/app
+    tty: true
+    command: python -m streamlit run entrypoints/analytics_hub.py --server.address=0.0.0.0 --server.port=8501
+
+networks:
+  stock-backend:
+    external: true
+    name: stock-analysis-backend
+
+volumes:
+  idx-chrome-profile:

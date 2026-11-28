@@ -1,0 +1,24 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+
+# Pytest cache
+.pytest_cache/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+catboost_info/
+
+.DS_Store
+
+# secret recipe datas
+data/dev/*
+data/prod/*
+experiments/
+
+data/split_dates_*.json
+data/selected_ticker_and_industry_list.csv
+
+.env
+# Dedicated IDX browser state (cookies and local storage)
+.idx-chrome-profile/
