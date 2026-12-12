@@ -87,32 +87,6 @@ if __name__ == "__main__":
 
         results = fetch_foreign_flow_and_non_regular_ticker_data(active_market_dates, args.with_docker)
 
-        csv_files = paths.get_raw_foreign_flow_non_regular_dir().rglob('*.csv')
-        combined_df = pd.concat((pd.read_csv(file) for file in csv_files), ignore_index=True)
-    
-        all_tickers = combined_df['Stock Code'].unique()
-
-        if args.process_selected_ticker:
-            selected_ticker_to_process_df = pd.read_csv(paths.get_selected_ticker_and_industry_list_path())
-            selected_tickers = selected_ticker_to_process_df['Ticker'].values
-
-            all_tickers = list(set(selected_tickers).intersection(set(all_tickers)))
-            
-        fetch_args = [
-            (ticker, combined_df)
-            for ticker in all_tickers
-        ]
-
-        with Pool(processes=args.workers) as pool:
-            _ = list(
-                tqdm(
-                    pool.imap(process_foreign_flow_and_non_regular_ticker_data, fetch_args),
-                    total=len(fetch_args),
-                    desc="Processing ticker's Foreign Flow and Non Regular data",
-                    unit="ticker",
-                )
-            )
-
         print("\n" + "=" * 80)
         print("FETCH SUMMARY")
         print("=" * 80)
@@ -142,3 +116,33 @@ if __name__ == "__main__":
         print("=" * 80)
         print('All active market dates has been fetched')
         print("=" * 80)
+
+    csv_files = paths.get_raw_foreign_flow_non_regular_dir().rglob('*.csv')
+    combined_df = pd.concat((pd.read_csv(file) for file in csv_files), ignore_index=True)
+
+    all_tickers = combined_df['Stock Code'].unique()
+
+    if args.process_selected_ticker:
+        selected_ticker_to_process_df = pd.read_csv(paths.get_selected_ticker_and_industry_list_path())
+        selected_tickers = selected_ticker_to_process_df['Ticker'].values
+
+        all_tickers = list(set(selected_tickers).intersection(set(all_tickers)))
+        
+    fetch_args = [
+        (ticker, combined_df)
+        for ticker in all_tickers
+    ]
+
+    with Pool(processes=args.workers) as pool:
+        _ = list(
+            tqdm(
+                pool.imap(process_foreign_flow_and_non_regular_ticker_data, fetch_args),
+                total=len(fetch_args),
+                desc="Processing ticker's Foreign Flow and Non Regular data",
+                unit="ticker",
+            )
+        )
+    
+    print("=" * 80)
+    print('All foreign market data has been processed')
+    print("=" * 80)
